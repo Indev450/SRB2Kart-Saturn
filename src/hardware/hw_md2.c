@@ -572,7 +572,7 @@ void HWR_InitMD2(void)
 		}
 
 		// no sprite/player skin name found?!?D
-		CONS_Printf("Unknown sprite/player skin %s detected in mdls.dat\n", name);
+		// CONS_Printf("Unknown sprite/player skin %s detected in mdls.dat\n", name);
 md2found:
 		// move on to next line...
 		continue;
