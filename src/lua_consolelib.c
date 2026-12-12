@@ -473,13 +473,13 @@ static int lib_cvRegisterVar(lua_State *L)
 				category = lua_isnoneornil(L, 4) ? NULL : lua_tostring(L, 4);
 			}
 		}
-		else if ((cvar->flags & CV_CALL && i == 6)
+		else if ((i == 6 && (cvar->flags & CV_CALL))
 				|| (k && fasticmp(k, "category")))
 		{
 			category = lua_isnoneornil(L, 4) ? NULL : lua_tostring(L, 4);
 		}
 		else if (((i == 6 && !(cvar->flags & CV_CALL))
-			|| (cvar->flags & CV_CALL && i == 7))
+			|| (i == 7 && (cvar->flags & CV_CALL)))
 			|| (k && fasticmp(k, "menuname")))
 		{
 			menu_name = lua_isnoneornil(L, 4) ? NULL : lua_tostring(L, 4);
