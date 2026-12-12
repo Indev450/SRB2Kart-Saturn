@@ -2465,10 +2465,16 @@ void HWR_ProcessSeg(void) // Sort of like GLWall::Process in GZDoom
 
 				texnum = R_GetTextureNum(side->midtexture);
 
-				h  = P_GetFFloorTopZAt   (rover, v1x, v1y);
-				hS = P_GetFFloorTopZAt   (rover, v2x, v2y);
-				l  = P_GetFFloorBottomZAt(rover, v1x, v1y);
-				lS = P_GetFFloorBottomZAt(rover, v2x, v2y);
+				//h  = P_GetFFloorTopZAt   (rover, v1x, v1y);
+				//hS = P_GetFFloorTopZAt   (rover, v2x, v2y);
+				//l  = P_GetFFloorBottomZAt(rover, v1x, v1y);
+				//lS = P_GetFFloorBottomZAt(rover, v2x, v2y);
+
+				// SLOPEPARAMS above already gets the same as those
+				h  = high1;
+				hS = highslope1;
+				l  = low1;
+				lS = lowslope1;
 
 				// Adjust the heights so the FOF does not overlap with top and bottom textures.
 				if (h >= highcut && hS >= highcutslope)
