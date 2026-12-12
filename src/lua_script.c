@@ -746,7 +746,6 @@ static UINT8 ArchiveValue(UINT8 **p, int TABLESINDEX, int myindex)
 	{
 		UINT16 len = (UINT16)lua_objlen(gL, myindex); // get length of string, including embedded zeros
 		const char *s = lua_tostring(gL, myindex);
-		UINT16 i = 0;
 		WRITEUINT8(*p, ARCH_STRING);
 		// if you're wondering why we're writing a string to save_p this way,
 		// it turns out that Lua can have embedded zeros ('\0') in the strings,
@@ -756,8 +755,7 @@ static UINT8 ArchiveValue(UINT8 **p, int TABLESINDEX, int myindex)
 		// (yes I know that's kind of a stupid thing to care about, but it'd be evil to trim or ignore them?)
 		// -- Monster Iestyn 05/08/18
 		WRITEUINT16(*p, len); // save size of string
-		while (i < len)
-			WRITECHAR(*p, s[i++]); // write chars individually, including the embedded zeros
+		WRITEMEM(*p, s, len);
 		break;
 	}
 	case LUA_TTABLE:
@@ -1117,15 +1115,13 @@ static UINT8 UnArchiveValue(UINT8 **p, int TABLESINDEX, boolean network)
 	{
 		UINT16 len = READUINT16(*p); // length of string, including embedded zeros
 		char *value;
-		UINT16 i = 0;
 		// See my comments in the ArchiveValue function;
 		// it's much the same for reading strings as writing them!
 		// (i.e. we can't use READSTRING either)
 		// -- Monster Iestyn 05/08/18
 		value = malloc(len); // make temp buffer of size len
 		// now read the actual string
-		while (i < len)
-			value[i++] = READCHAR(*p); // read chars individually, including the embedded zeros
+		READMEM(*p, value, len);
 		lua_pushlstring(gL, value, len); // push the string (note: this function supports embedded zeros)
 		free(value); // free the buffer
 		break;
@@ -1156,7 +1152,6 @@ static UINT8 UnArchiveValue(UINT8 **p, int TABLESINDEX, boolean network)
 			*p += sizeof(UINT32); // Skip this data, we can't read a mobj here, it'd point to garbage and crash the game.
 			return 3; // Don't set the field
 		}
-
 		LUA_PushUserdata(gL, P_FindNewPosition(READUINT32(*p)), META_MOBJ);
 		break;
 	case ARCH_PLAYER:
