@@ -1032,10 +1032,11 @@ void D_SRB2Loop(void)
 			}
 
 			finishprecise = I_GetPreciseTime();
-			elapsed = finishprecise - enterprecise;
-			deltasecs = (double)elapsed / (double)precision;
-			deltatics = deltasecs * (double)NEWTICRATE;
 		}
+
+		elapsed = finishprecise - enterprecise;
+		deltasecs = (double)elapsed / (double)precision;
+		deltatics = deltasecs * (double)NEWTICRATE;
 	}
 }
 
