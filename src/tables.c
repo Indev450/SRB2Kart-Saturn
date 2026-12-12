@@ -72,23 +72,24 @@ static FUNCMATH angle_t AngleAdj(const fixed_t fa, const fixed_t wf, angle_t ra)
 	I_Assert(wf > 0);
 	const angle_t adj = 0x77;
 	const boolean fan = fa < 0;
-	const fixed_t sl = FixedDiv(fa, wf*2);
-	const fixed_t lb = FixedRem(fa, wf*2);
-	const fixed_t lo = (wf*2)-lb;
 
 	if (ra == 0)
 	{
+		const fixed_t lb = FixedRem(fa, wf*2);
+		const fixed_t lo = (wf*2)-lb;
+
 		if (lb == 0)
 		{
+			const fixed_t sl = FixedDiv(fa, wf*2);
 			ra = FixedMul(FRACUNIT/512, sl);
+
 			if (ra > FRACUNIT/64)
 				return InvAngle(ra);
+
 			return ra;
 		}
-		else if (lb > 0)
-			return InvAngle(FixedMul(lo*FRACUNIT, adj));
-		else
-			return InvAngle(FixedMul(lo*FRACUNIT, adj));
+
+		return InvAngle(FixedMul(lo*FRACUNIT, adj));
 	}
 
 	if (fan)
@@ -105,17 +106,12 @@ angle_t FixedAngleC(fixed_t fa, fixed_t factor)
 	const fixed_t cfa = fa;
 	fixed_t cwf = wf;
 
-	if (fa == 0)
-		return 0;
-
 	// -2,147,483,648 has no absolute value in a 32 bit signed integer
 	// so this code _would_ infinite loop if passed it
-	if (fa == INT32_MIN)
+	if (fa == 0 || fa == INT32_MIN)
 		return 0;
 
-	if (factor == 0)
-		return FixedAngle(fa);
-	else if (factor > 0)
+	if (factor > 0)
 		cwf = wf = FixedMul(wf, factor);
 	else if (factor < 0)
 		cwf = wf = FixedDiv(wf, -factor);
@@ -136,42 +132,10 @@ angle_t FixedAngleC(fixed_t fa, fixed_t factor)
 	return AngleAdj(cfa, cwf, ra);
 }
 
-angle_t FixedAngle(fixed_t fa)
-{
-	angle_t wa = ANGLE_180;
-	fixed_t wf = 180*FRACUNIT;
-	angle_t ra = 0;
-	const fixed_t cfa = fa;
-	const fixed_t cwf = wf;
-
-	if (fa == 0)
-		return 0;
-
-	// -2,147,483,648 has no absolute value in a 32 bit signed integer
-	// so this code _would_ infinite loop if passed it
-	if (fa == INT32_MIN)
-		return 0;
-
-	fa = abs(fa);
-
-	while (fa)
-	{
-		while (fa < wf)
-		{
-			wa /= 2;
-			wf /= 2;
-		}
-		ra = ra + wa;
-		fa = fa - wf;
-	}
-
-	return AngleAdj(cfa, cwf, ra);
-}
-
 #include "t_ftan.c"
 
 #include "t_fsin.c"
-fixed_t *finecosine = &finesine[FINEANGLES/4];
+const fixed_t *finecosine = &finesine[FINEANGLES/4];
 
 #include "t_tan2a.c"
 

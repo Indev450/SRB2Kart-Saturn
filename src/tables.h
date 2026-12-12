@@ -34,7 +34,7 @@ extern "C" {
 extern fixed_t finesine[5*FINEANGLES/4];
 
 // Re-use data, is just PI/2 phase shift.
-extern fixed_t *finecosine;
+extern const fixed_t *finecosine;
 
 // Effective size is 4096.
 extern fixed_t finetangent[FINEANGLES/2];
@@ -107,9 +107,13 @@ FUNCMATH FUNCINLINE static ATTRINLINE angle_t AbsAngle(angle_t a)
 // angle_t to fixed_t f(ANGLE_45) = 45*FRACUNIT
 FUNCMATH fixed_t AngleFixed(angle_t af);
 // fixed_t to angle_t f(45*FRACUNIT) = ANGLE_45
-FUNCMATH angle_t FixedAngle(fixed_t fa);
 // and with a factor, with +factor for (fa/factor) and -factor for (fa*factor)
 FUNCMATH angle_t FixedAngleC(fixed_t fa, fixed_t factor);
+// fixed_t to angle_t f(45*FRACUNIT) = ANGLE_45
+FUNCMATH FUNCINLINE static ATTRINLINE angle_t FixedAngle(fixed_t fa)
+{
+	return FixedAngleC(fa, 0);
+}
 
 /// The FixedAcos function
 FUNCMATH angle_t FixedAcos(fixed_t x);
