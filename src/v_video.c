@@ -3890,7 +3890,7 @@ void V_Recalc(void)
 	vid.udup = vid.dup;
 
 	if (loaded_config // this could use a better name, since it is more and indicator that early startup is done and its safe to do sketchy shit now :chaosleep:
-	&& (vid.width > 720) && (vid.height > 1280)) // ehhhh well this thing has so many issues, so ill lock it to higher resolutions instead
+	/*&& (vid.width > 720) && (vid.height > 1280)*/) // ehhhh well this thing has so many issues, so ill lock it to higher resolutions instead
 	{
 		vid.dup = FixedDiv(vid.dup, cv_highreshudscale.value);
 		vid.fdup = FixedDiv(vid.fdup, cv_highreshudscale.value);
