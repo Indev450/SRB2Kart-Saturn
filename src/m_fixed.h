@@ -173,18 +173,19 @@ FUNCMATH fixed_t FixedHypot(fixed_t x, fixed_t y);
 */
 FUNCMATH FUNCINLINE static ATTRINLINE fixed_t FixedFloor(fixed_t x)
 {
-	const fixed_t a = abs(x); //absolute of x
+	const fixed_t a = abs(x); // absolute of x
 	const fixed_t i = (a>>FRACBITS)<<FRACBITS; // cut out the fractional part
 	const fixed_t f = a-i; // cut out the integral part
+
 	if (f == 0)
 		return x;
+
 	if (x != INT32_MIN)
-	{ // return rounded down to nearest whole number
-		if (x > 0)
-			return x-f;
-		else
-			return x-(FRACUNIT-f);
+	{
+		// return rounded down to nearest whole number
+		return (x > 0) ? (x-f) : (x-(FRACUNIT-f));
 	}
+
 	return INT32_MIN;
 }
 
@@ -198,18 +199,21 @@ FUNCMATH FUNCINLINE static ATTRINLINE fixed_t FixedFloor(fixed_t x)
 */
 FUNCMATH FUNCINLINE static ATTRINLINE fixed_t FixedTrunc(fixed_t x)
 {
-	const fixed_t a = abs(x); //absolute of x
+	const fixed_t a = abs(x); // absolute of x
 	const fixed_t i = (a>>FRACBITS)<<FRACBITS; // cut out the fractional part
 	const fixed_t f = a-i; // cut out the integral part
+
 	if (x != INT32_MIN)
-	{ // return rounded to nearest whole number, towards zero
-		if (x > 0)
-			return x-f;
-		else
-			return x+f;
+	{
+		// return rounded to nearest whole number, towards zero
+		return (x > 0) ? (x-f) : (x+f);
 	}
+
 	return INT32_MIN;
 }
+
+// FixedFloor(INT32_MAX)
+#define FIXED_FLR_MAX 2147418112
 
 /**	\brief	The FixedCeil function
 
@@ -221,20 +225,22 @@ FUNCMATH FUNCINLINE static ATTRINLINE fixed_t FixedTrunc(fixed_t x)
 */
 FUNCMATH FUNCINLINE static ATTRINLINE fixed_t FixedCeil(fixed_t x)
 {
-	const fixed_t a = abs(x); //absolute of x
+	const fixed_t a = abs(x); // absolute of x
 	const fixed_t i = (a>>FRACBITS)<<FRACBITS; // cut out the fractional part
 	const fixed_t f = a-i; // cut out the integral part
+
 	if (f == 0)
 		return x;
+
 	if (x == INT32_MIN)
 		return INT32_MIN;
-	else if (x < FixedFloor(INT32_MAX))
-	{ // return rounded up to nearest whole number
-		if (x > 0)
-			return x+(FRACUNIT-f);
-		else
-			return x+f;
+
+	if (x < FIXED_FLR_MAX)
+	{
+		// return rounded up to nearest whole number
+		return (x > 0) ? (x+(FRACUNIT-f)) : (x+f);
 	}
+
 	return INT32_MAX;
 }
 
@@ -248,20 +254,22 @@ FUNCMATH FUNCINLINE static ATTRINLINE fixed_t FixedCeil(fixed_t x)
 */
 FUNCMATH FUNCINLINE static ATTRINLINE fixed_t FixedRound(fixed_t x)
 {
-	const fixed_t a = abs(x); //absolute of x
+	const fixed_t a = abs(x); // absolute of x
 	const fixed_t i = (a>>FRACBITS)<<FRACBITS; // cut out the fractional part
 	const fixed_t f = a-i; // cut out the integral part
+
 	if (f == 0)
 		return x;
+
 	if (x == INT32_MIN)
 		return INT32_MIN;
-	else if (x < FixedFloor(INT32_MAX))
-	{ // return rounded to nearest whole number, away from zero
-		if (x > 0)
-			return x+(FRACUNIT-f);
-		else
-			return x-(FRACUNIT-f);
+
+	if (x < FIXED_FLR_MAX)
+	{
+		// return rounded to nearest whole number, away from zero
+		return (x > 0) ? (x+(FRACUNIT-f)) : (x-(FRACUNIT-f));
 	}
+
 	return INT32_MAX;
 }
 
