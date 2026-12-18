@@ -363,16 +363,16 @@ static boolean PIT_CheckThing(mobj_t *thing)
 	if ((thing->flags & MF_NOCLIPTHING) || !(thing->flags & (MF_SOLID|MF_SPECIAL|MF_PAIN|MF_SHOOTABLE)))
 		return true;
 
-	// Don't collide with your buddies while NiGHTS-flying.
-	if (nightsmode &&
-		tmthing->player && thing->player &&
-		(nightsplayer(tmthing->player) || nightsplayer(thing->player)))
-		return true;
-
 	blockdist = thing->radius + tmthing->radius;
 
 	if (abs(thing->x - tmx) >= blockdist || abs(thing->y - tmy) >= blockdist)
 		return true; // didn't hit it
+
+	// Don't collide with your buddies while NiGHTS-flying.
+	if (UNLIKELY(nightsmode &&
+		tmthing->player && thing->player &&
+		(nightsplayer(tmthing->player) || nightsplayer(thing->player))))
+		return true;
 
 	if (thing->flags & MF_PAPERCOLLISION) // CAUTION! Very easy to get stuck inside MF_SOLID objects. Giving the player MF_PAPERCOLLISION is a bad idea unless you know what you're doing.
 	{
