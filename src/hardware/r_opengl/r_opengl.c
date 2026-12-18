@@ -2499,6 +2499,7 @@ static boolean GL_Shader_CompileProgram(gl_shader_t *shader, GLint i)
 
 	shader->uniforms[gluniform_scene_tex]             = GETUNI("scene_tex");
 	shader->uniforms[gluniform_scene_depth_tex]       = GETUNI("scene_depth_tex");
+
 #undef GETUNI
 
 	// set permanent uniform values
@@ -4155,7 +4156,7 @@ void GL_MakeScreenTexture(int tex)
 		return;
 
 #ifdef USE_FBO_OGL
-	// multisampled framebuffers cannot be copied from directly
+	// cant read from the msaa fbo, so gotta blit it first into either the single sample fbo or the screen framebuffer....
 	if (msaa_fbo)
 		GL_FBO_Resolve(GL_COLOR_BUFFER_BIT);
 #endif

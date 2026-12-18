@@ -421,7 +421,6 @@ static void md2_loadTexture(md2_t *model)
 	}
 
 	GL_SetTexture(glPatch->mipmap);
-	HWR_UnlockCachedPatch(glPatch);
 }
 
 // -----------------+
@@ -435,7 +434,6 @@ static void md2_loadBlendTexture(md2_t *model)
 	char *filename = Z_Malloc(strlen(model->filename)+7, PU_STATIC, NULL);
 
 	strcpy(filename, model->filename);
-
 	FIL_ForceExtension(filename, "_blend.png");
 
 	if (model->blendglpatch)
@@ -479,7 +477,6 @@ static void md2_loadBlendTexture(md2_t *model)
 	}
 
 	GL_SetTexture(glPatch->mipmap); // We do need to do this so that it can be cleared and knows to recreate it when necessary
-	HWR_UnlockCachedPatch(glPatch);
 
 	Z_Free(filename);
 }
@@ -733,7 +730,7 @@ static void HWR_CreateBlendedTexture(patch_t *gpatch, patch_t *blendgpatch, GLMi
 	if (skinnum == TC_METALSONIC)
 		color = SKINCOLOR_BLUEBERRY;
 
-	if (color != SKINCOLOR_NONE)
+	if (color != SKINCOLOR_NONE && color < MAXTRANSLATIONS)
 	{
 		UINT8 numdupes = 1;
 		UINT8 prevdupes = numdupes;
@@ -1036,11 +1033,20 @@ static void HWR_GetBlendedTexture(patch_t *patch, patch_t *blendgpatch, INT32 sk
 {
 	// mostly copied from HWR_GetMappedPatch, hence the similarities and comment
 	GLPatch_t *glPatch = patch->hardware;
+	GLPatch_t *glBlendPatch = NULL;
 	GLMipmap_t *glMipmap, *newMipmap;
 
 	if (blendgpatch == NULL || colormap == colormaps || colormap == NULL)
 	{
 		// Don't do any blending
+		GL_SetTexture(glPatch->mipmap);
+		return;
+	}
+
+	if ((blendgpatch && (glBlendPatch = blendgpatch->hardware) && glBlendPatch->mipmap->format)
+		&& (patch->width != blendgpatch->width || patch->height != blendgpatch->height))
+	{
+		// Blend image exists, but it's bad.
 		GL_SetTexture(glPatch->mipmap);
 		return;
 	}
@@ -1481,6 +1487,9 @@ void HWR_Draw2DModel(md2_t *md2, INT32 x, INT32 y, INT32 skinnum, skincolors_t c
 	FTransform p;
 	FSurfaceInfo Surf = {};
 
+	if (md2->error)
+		return; // we already failed loading this before :(
+
 	if (!md2->model)
 	{
 		char filename[64];
@@ -1505,6 +1514,7 @@ void HWR_Draw2DModel(md2_t *md2, INT32 x, INT32 y, INT32 skinnum, skincolors_t c
 	else
 		frame = 0;
 
+	// Hurdler: arf, I don't like that implementation at all... too much crappy
 	gpatch = (patch_t *)(md2->glpatch);
 	if (gpatch)
 		hwrPatch = ((GLPatch_t *)gpatch->hardware);
@@ -1513,19 +1523,22 @@ void HWR_Draw2DModel(md2_t *md2, INT32 x, INT32 y, INT32 skinnum, skincolors_t c
 	    ((!hwrPatch->mipmap->format || !hwrPatch->mipmap->downloaded) && !md2->notexturefile))
 		md2_loadTexture(md2);
 
+	// Load it again, because it isn't being loaded into gpatch after md2_loadtexture...
 	gpatch = (patch_t*)(md2->glpatch);
 	if (gpatch)
 		hwrPatch = ((GLPatch_t *)gpatch->hardware);
 
+	// Load blend texture
 	blendgpatch = (patch_t*)(md2->blendglpatch);
 	if (blendgpatch)
 		hwrBlendPatch = ((GLPatch_t *)blendgpatch->hardware);
 
-	if ((gpatch && hwrPatch && hwrPatch->mipmap->format) &&
+	if ((gpatch && hwrPatch && hwrPatch->mipmap->format) && // don't load the blend texture if the base texture isn't available
 		(!blendgpatch || !hwrBlendPatch ||
 		((!hwrBlendPatch->mipmap->format || !hwrBlendPatch->mipmap->downloaded) && !md2->noblendfile)))
 		md2_loadBlendTexture(md2);
 
+	// Load it again, because it isn't being loaded into blendgpatch after md2_loadblendtexture...
 	blendgpatch = (patch_t*)(md2->blendglpatch);
 	if (blendgpatch)
 		hwrBlendPatch = ((GLPatch_t *)blendgpatch->hardware);
@@ -1537,20 +1550,28 @@ void HWR_Draw2DModel(md2_t *md2, INT32 x, INT32 y, INT32 skinnum, skincolors_t c
 	Surf.LightInfo.fade_start = 0;
 	Surf.LightInfo.fade_end = 31;
 
-	if (color != SKINCOLOR_NONE &&
-	    blendgpatch && hwrBlendPatch->mipmap->format &&
-	    gpatch->width == blendgpatch->width && gpatch->height == blendgpatch->height)
+	if (gpatch && hwrPatch && hwrPatch->mipmap->data && hwrPatch->mipmap->format)
 	{
-		INT32 tcskinnum = TC_DEFAULT;
+		if (color != SKINCOLOR_NONE &&
+			blendgpatch && hwrBlendPatch->mipmap->format &&
+			gpatch->width == blendgpatch->width && gpatch->height == blendgpatch->height)
+		{
+			INT32 tcskinnum = TC_DEFAULT;
 
-		if (color)
-			tcskinnum = skinnum;
+			if (color)
+				tcskinnum = skinnum;
 
-		HWR_GetBlendedTexture(gpatch, blendgpatch, tcskinnum, colormap, color);
+			HWR_GetBlendedTexture(gpatch, blendgpatch, tcskinnum, colormap, color);
+		}
+		else
+		{
+			GL_SetTexture(hwrPatch->mipmap);
+		}
 	}
-	else if (hwrPatch && hwrPatch->mipmap->format)
+	else
 	{
-		GL_SetTexture(hwrPatch->mipmap);
+		// idk man......
+		return;
 	}
 
 	memset(&p, 0x00, sizeof(FTransform));
