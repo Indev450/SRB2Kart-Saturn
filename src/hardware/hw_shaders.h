@@ -315,6 +315,10 @@
 		"gl_FragColor = texture2D(tex, gl_TexCoord[0].st) * gl_Color * poly_color;\n" \
 	"}\0"
 
+//
+// Postprocess shaders
+//
+
 // Shader for the palette rendering postprocess step
 #define GLSL_PALETTE_POSTPROCESS_FRAGMENT_SHADER \
 	"uniform sampler2D tex;\n" \
@@ -340,6 +344,14 @@
 		"vec2 lighttable_coord = vec2((tex_pal_idx + 0.5) / 256.0, (lighting + 0.5) / 32.0);\n" \
 		"gl_FragColor = texture2D(lighttable_tex, lighttable_coord);\n" \
 	"}\0" \
+
+// pseudo random for glsl
+// thanks "stackoverflow.com/a/4275343"
+#define GLSL_RANDOM \
+	"float Random(float val)\n" \
+	"{\n" \
+		"return fract(sin((val) * 12.9898 + 78.233) * 43758.5453);\n" \
+	"}\n"
 
 // these are RRs postprocess shaders
 // for water and heat
@@ -416,10 +428,10 @@
 // VHS effect as a shader
 // basically just what we did before as a shader lul
 // the bars are just the RR heat shader repurposed
-// thanks "stackoverflow.com/a/4275343" for the pseudo random stuff for glsl
-// and thanks "thndl.com/triangle-waves" and "gamedev.stackexchange.com/q/191829"
+// thanks "thndl.com/triangle-waves" and "gamedev.stackexchange.com/q/191829"
 // for the maths since im super bad at stuff
 // 0.159155 = 1/pi*2
+
 #define GLSL_VHS_SHADER \
 	"#version 120\n" \
 	"uniform sampler2D tex;\n" \
@@ -427,19 +439,24 @@
 	"uniform vec2 scr_tex_size;\n" \
 	"uniform float vhs_time;\n" \
 	"uniform float vhs_rewind;\n" \
+	GLSL_RANDOM \
+	"float TrongleWave(float val)\n" \
+	"{\n" \
+		"return max((1.0 - abs(2.0 * fract((val) * 0.159155) - 1.0)) - 0.87, 0.0);\n" \
+	"}\n" \
 	"void main(void) {\n" \
 		"vec2 uv = gl_TexCoord[0].st;\n" \
 		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
 		"float y = (1.0 - uv.y);\n" \
 		"float ystep = floor(y * (800.0 / 2.0));\n" \
-		"float rand = fract(sin((ystep + vhs_time) * 12.9898 + 78.233) * 43758.5453);\n" \
+		"float rand = Random(ystep + vhs_time);\n" \
 		"uv.x -= floor(rand * 128.0) / -22000.0;\n" \
 		"float updistort = (vhs_rewind > 0.5) ? 0.266667 : 0.16;\n" \
 		"float downdistort = updistort / 2.0;\n" \
 		"float downspd = (vhs_rewind > 0.5) ? 2.0 : 1.0;\n" \
 		"float upspd = (vhs_rewind > 0.5) ? 3.0 : 1.8;\n" \
-		"float downbar = max((1.0 - abs(2.0 * fract((vhs_time * downspd - y * 5.0) * 0.159155) - 1.0)) - 0.87, 0.0);\n" \
-		"float upbar = max((1.0 - abs(2.0 * fract(((vhs_time * -1.0) * upspd - y * 5.0) * 0.159155) - 1.0)) - 0.87, 0.0);\n" \
+		"float downbar = TrongleWave(vhs_time * downspd - y * 5.0);\n" \
+		"float upbar = TrongleWave((vhs_time * -1.0) * upspd - y * 5.0);\n" \
 		"uv.x -= downbar * downdistort;\n" \
 		"uv.x += upbar * updistort;\n" \
 		"uv.y = clamp(uv.y, 0.0, maxuv.y - 0.0001);\n" \
