@@ -431,7 +431,7 @@
 		"vec2 uv = gl_TexCoord[0].st;\n" \
 		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
 		"float y = (1.0 - uv.y);\n" \
-		"float ystep = floor(y * (800 / 2.0));\n" \
+		"float ystep = floor(y * (800.0 / 2.0));\n" \
 		"float rand = fract(sin((ystep + vhs_time) * 12.9898 + 78.233) * 43758.5453);\n" \
 		"uv.x -= floor(rand * 128.0) / -22000.0;\n" \
 		"float updistort = (vhs_rewind > 0.5) ? 0.266667 : 0.16;\n" \
