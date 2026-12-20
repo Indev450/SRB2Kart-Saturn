@@ -192,8 +192,8 @@ extern consvar_t cv_glfakecontrast;
 extern consvar_t cv_glslopecontrast;
 
 extern consvar_t cv_glshaders;
-
 extern consvar_t cv_gllightdither;
+extern consvar_t cv_glshaderheat;
 
 extern consvar_t cv_glfiltermode;
 extern consvar_t cv_glanisotropicmode;

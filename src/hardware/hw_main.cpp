@@ -219,9 +219,14 @@ consvar_t cv_glshearing = {"gr_shearing", "Off", CV_SAVE, CV_OnOff, NULL, 0, NUL
 consvar_t cv_glfakecontrast = {"gr_fakecontrast", "Standard", CV_SAVE, glfakecontrast_cons_t, NULL, 0, NULL, NULL, 0, 0, NULL};
 consvar_t cv_glslopecontrast = {"gr_slopecontrast", "Off", CV_SAVE, CV_OnOff, NULL, 0, NULL, NULL, 0, 0, NULL};
 
+// shaders
 consvar_t cv_glshaders = {"gr_shaders", "On", CV_CALL|CV_SAVE, glshaders_cons_t, CV_glshaders_OnChange, 0, NULL, NULL, 0, 0, NULL};
 
 consvar_t cv_gllightdither = {"gr_lightdithering", "Off", CV_CALL|CV_SAVE, CV_OnOff, CV_gllightdithering_OnChange, 0, NULL, NULL, 0, 0, NULL};
+
+static CV_PossibleValue_t glshaderheat_cons_t[] = {{0, "KartGL"}, {1, "Heatshifter"}, {2, "RingRacers"}, {0, NULL}};
+consvar_t cv_glshaderheat = {"gr_heateffect", "KartGL", CV_CALL|CV_SAVE, glshaderheat_cons_t, CV_gllightdithering_OnChange, 0, NULL, NULL, 0, 0, NULL}; // can just reuse lightdither onchange
+//
 
 consvar_t cv_glfiltermode = {"gr_filtermode", "Nearest", CV_CALL|CV_SAVE, glfiltermode_cons_t, CV_filtermode_OnChange, 0, NULL, NULL, 0, 0, NULL};
 consvar_t cv_glanisotropicmode = {"gr_anisotropicmode", "1", CV_CALL|CV_SAVE, glanisotropicmode_cons_t, CV_anisotropic_OnChange, 0, NULL, NULL, 0, 0, NULL};
@@ -6144,8 +6149,8 @@ void HWR_AddCommands(void)
 	CV_RegisterVar(&cv_glslopecontrast);
 
 	CV_RegisterVar(&cv_glshaders);
-
 	CV_RegisterVar(&cv_gllightdither);
+	CV_RegisterVar(&cv_glshaderheat);
 
 	CV_RegisterVar(&cv_glfiltermode);
 	CV_RegisterVar(&cv_glanisotropicmode);
@@ -6192,6 +6197,7 @@ void HWR_Startup(void)
 
 		HWR_RegisterCommands();
 	}
+
 	startupdone = true;
 }
 

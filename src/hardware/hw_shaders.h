@@ -353,46 +353,12 @@
 		"return fract(sin((val) * 12.9898 + 78.233) * 43758.5453);\n" \
 	"}\n"
 
-// these are RRs postprocess shaders
-// for water and heat
-/*
-#define GLSL_POSTPROCESS_FRAGMENT_WATER \
-	"uniform sampler2D tex;\n" \
-	"uniform vec2 scr_resolution;\n" \
-	"uniform vec2 scr_tex_size;\n" \
-	"uniform float leveltime;\n" \
-	"void main(void) {\n" \
-		"vec2 uv = gl_TexCoord[0].st;\n" \
-		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
-		"float y = 1.0 - uv.y;\n" \
-		"uv.x += sin(leveltime * 2.0 + y * 20.0) * 0.01;\n" \
-		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
-		"gl_FragColor = texture2D(tex, uv);\n" \
-	"}\0"
-
-#define GLSL_POSTPROCESS_FRAGMENT_HEAT \
-	"uniform sampler2D tex;\n" \
-	"uniform vec2 scr_resolution;\n" \
-	"uniform vec2 scr_tex_size;\n" \
-	"uniform float leveltime;\n" \
-	"void main(void) {\n" \
-		"vec2 uv = gl_TexCoord[0].st;\n" \
-		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
-		"float y = 1.0 - uv.y;\n" \
-		"float time = leveltime * 35.0;\n" \
-		"uv.x += max(sin((time / 35.0) * 1.2 - y * 5.0) - 0.995, 0.0);\n" \
-		"uv.x -= max(sin(((time + 24.0) / 35.0) * 0.2 - y * 1.5) - 0.990, 0.0);\n" \
-		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
-		"gl_FragColor = texture2D(tex, uv);\n" \
-	"}\0"
-*/
-
 // for reference
 // sin(leveltime * X + (y) + Y) * Z
 // X = Speed, Y = Vertical phase, Z = Amplitude
 
 // this matches software at default res wonderfully
-#define GLSL_POSTPROCESS_FRAGMENT_WATER \
+#define GLSL_WATER_POSTPROCESS_FRAGMENT_SHADER \
 	"#version 120\n" \
 	"uniform sampler2D tex;\n" \
 	"uniform vec2 scr_resolution;\n" \
@@ -401,33 +367,13 @@
 	"void main(void) {\n" \
 		"vec2 uv = gl_TexCoord[0].st;\n" \
 		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
-		"float y = 1.0 - uv.y;\n" \
+		"float y = (1.0 - uv.y);\n" \
 		"uv.x += sin(leveltime * 3.0 + y * 15.0) * 0.0025;\n" \
 		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
 		"gl_FragColor = texture2D(tex, uv);\n" \
 	"}\0"
 
-// like the fixed function version, this is just the water wave again
-// a bit readjusted since the shader wave is more lean
-// makes it less neausiating anyways :p
-#define GLSL_POSTPROCESS_FRAGMENT_HEAT \
-	"#version 120\n" \
-	"uniform sampler2D tex;\n" \
-	"uniform vec2 scr_resolution;\n" \
-	"uniform vec2 scr_tex_size;\n" \
-	"uniform float leveltime;\n" \
-	"void main(void) {\n" \
-		"vec2 uv = gl_TexCoord[0].st;\n" \
-		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
-		"float y = 1.0 - uv.y;\n" \
-		"uv.x += sin(leveltime * 6.0 + y * 22.5) * 0.00125;\n" \
-		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
-		"gl_FragColor = texture2D(tex, uv);\n" \
-	"}\0"
-
-// software renderers heatshifter
-// scaled to match default res
-#define GLSL_HEATSHIFTER_SHADER \
+#define GLSL_HEAT_POSTPROCESS_FRAGMENT_SHADER \
 	"#version 120\n" \
 	"uniform sampler2D tex;\n" \
 	"uniform vec2 scr_resolution;\n" \
@@ -438,14 +384,22 @@
 		"vec2 uv = gl_TexCoord[0].st;\n" \
 		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
 		"float y = (1.0 - uv.y);\n" \
-		"float ystep = floor(y * 800.0);\n" \
-		"float time = floor(leveltime * 35.0);\n" \
-		"float heatidx = mod(ystep + time, 800.0);\n" \
-		"float rand = Random(heatidx);\n" \
-		"if (rand < 0.125) {\n" \
-			 /* v_video says it shifts 2 pixels to the right, but its more like 4 pixels to the left... */\
-			"uv.x += 4.0 * (maxuv.x / 1280.0);\n" \
-		"}\n" \
+		"#ifdef POSTPROCESS_HEAT_KARTSOFT\n" /*software heatshifter*/ \
+			"float ystep = floor(y * 800.0);\n" \
+			"float time = floor(leveltime * 35.0);\n" \
+			"float heatidx = mod(ystep + time, 800.0);\n" \
+			"float rand = Random(heatidx);\n" \
+			"if (rand < 0.125) {\n" \
+				/* v_video says it shifts 2 pixels to the right, but its more like 4 pixels to the left... */\
+				"uv.x += 4.0 * (maxuv.x / 1280.0);\n" \
+			"}\n" \
+		"#elif defined(POSTPROCESS_HEAT_RR)\n" /*ringracers heat effect*/ \
+			"float time = (leveltime * 35.0);\n" \
+			"uv.x += max(sin((time / 35.0) * 1.2 - y * 5.0) - 0.995, 0.0);\n" \
+			"uv.x -= max(sin(((time + 24.0) / 35.0) * 0.2 - y * 1.5) - 0.990, 0.0);\n" \
+		"#else\n" /*kart gl heat effect*/ \
+			"uv.x += sin(leveltime * 6.0 + y * 22.5) * 0.00125;\n" \
+		"#endif\n" \
 		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
 		"gl_FragColor = texture2D(tex, uv);\n" \
 	"}\0"
@@ -456,7 +410,7 @@
 // thanks "thndl.com/triangle-waves" and "gamedev.stackexchange.com/q/191829"
 // for the maths since im super bad at stuff
 // 0.159155 = 1/pi*2
-#define GLSL_VHS_SHADER \
+#define GLSL_VHS_FRAGMENT_SHADER \
 	"#version 120\n" \
 	"uniform sampler2D tex;\n" \
 	"uniform vec2 scr_resolution;\n" \
@@ -524,3 +478,84 @@
 	"}\0"
 
 #endif
+
+
+// ================
+//  unused shaders
+// ================
+// mostly for reference
+
+// RRs postprocess shaders for water and heat
+#define GLSL_RR_WATER_POSTPROCESS_FRAGMENT_SHADER \
+	"uniform sampler2D tex;\n" \
+	"uniform vec2 scr_resolution;\n" \
+	"uniform vec2 scr_tex_size;\n" \
+	"uniform float leveltime;\n" \
+	"void main(void) {\n" \
+		"vec2 uv = gl_TexCoord[0].st;\n" \
+		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
+		"float y = (1.0 - uv.y);\n" \
+		"uv.x += sin(leveltime * 2.0 + y * 20.0) * 0.01;\n" \
+		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
+		"gl_FragColor = texture2D(tex, uv);\n" \
+	"}\0"
+
+#define GLSL_RR_HEAT_POSTPROCESS_FRAGMENT_SHADER \
+	"uniform sampler2D tex;\n" \
+	"uniform vec2 scr_resolution;\n" \
+	"uniform vec2 scr_tex_size;\n" \
+	"uniform float leveltime;\n" \
+	"void main(void) {\n" \
+		"vec2 uv = gl_TexCoord[0].st;\n" \
+		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
+		"float y = (1.0 - uv.y);\n" \
+		"float time = (leveltime * 35.0);\n" \
+		"uv.x += max(sin((time / 35.0) * 1.2 - y * 5.0) - 0.995, 0.0);\n" \
+		"uv.x -= max(sin(((time + 24.0) / 35.0) * 0.2 - y * 1.5) - 0.990, 0.0);\n" \
+		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
+		"gl_FragColor = texture2D(tex, uv);\n" \
+	"}\0"
+
+
+// like the fixed function version, this is just the water wave again
+// a bit readjusted since the shader wave is more lean
+// makes it less nauseating anyways :p
+#define GLSL_KARTGL_HEAT_POSTPROCESS_FRAGMENT_SHADER \
+	"#version 120\n" \
+	"uniform sampler2D tex;\n" \
+	"uniform vec2 scr_resolution;\n" \
+	"uniform vec2 scr_tex_size;\n" \
+	"uniform float leveltime;\n" \
+	"void main(void) {\n" \
+		"vec2 uv = gl_TexCoord[0].st;\n" \
+		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
+		"float y = (1.0 - uv.y);\n" \
+		"uv.x += sin(leveltime * 6.0 + y * 22.5) * 0.00125;\n" \
+		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
+		"gl_FragColor = texture2D(tex, uv);\n" \
+	"}\0"
+
+// software renderers heatshifter
+// scaled to match default res
+#define GLSL_HEATSHIFTER_POSTPROCESS_FRAGMENT_SHADER \
+	"#version 120\n" \
+	"uniform sampler2D tex;\n" \
+	"uniform vec2 scr_resolution;\n" \
+	"uniform vec2 scr_tex_size;\n" \
+	"uniform float leveltime;\n" \
+	GLSL_RANDOM \
+	"void main(void) {\n" \
+		"vec2 uv = gl_TexCoord[0].st;\n" \
+		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
+		"float y = (1.0 - uv.y);\n" \
+		"float ystep = floor(y * 800.0);\n" \
+		"float time = floor(leveltime * 35.0);\n" \
+		"float heatidx = mod(ystep + time, 800.0);\n" \
+		"float rand = Random(heatidx);\n" \
+		"if (rand < 0.125) {\n" \
+			 /* v_video says it shifts 2 pixels to the right, but its more like 4 pixels to the left... */\
+			"uv.x += 4.0 * (maxuv.x / 1280.0);\n" \
+		"}\n" \
+		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
+		"gl_FragColor = texture2D(tex, uv);\n" \
+	"}\0"

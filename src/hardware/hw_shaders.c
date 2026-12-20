@@ -54,13 +54,13 @@ static struct {
 	{GLSL_DEFAULT_VERTEX_SHADER, GLSL_UI_COLORMAP_FADE_FRAGMENT_SHADER},
 
 	// water postprocess shader
-	{GLSL_DEFAULT_VERTEX_SHADER, GLSL_POSTPROCESS_FRAGMENT_WATER},
+	{GLSL_DEFAULT_VERTEX_SHADER, GLSL_WATER_POSTPROCESS_FRAGMENT_SHADER},
 
 	// heat postprocess shader
-	{GLSL_DEFAULT_VERTEX_SHADER, GLSL_POSTPROCESS_FRAGMENT_HEAT},
+	{GLSL_DEFAULT_VERTEX_SHADER, GLSL_HEAT_POSTPROCESS_FRAGMENT_SHADER},
 
 	// VHS effect
-	{GLSL_DEFAULT_VERTEX_SHADER, GLSL_VHS_SHADER},
+	{GLSL_DEFAULT_VERTEX_SHADER, GLSL_VHS_FRAGMENT_SHADER},
 
 	{NULL, NULL},
 };
@@ -89,6 +89,9 @@ static shadertarget_t gl_shadertargets[NUMSHADERTARGETS];
 
 #define PALETTE_RENDERING_DEFINE "#define SRB2_PALETTE_RENDERING"
 #define LIGHT_DITHERING_DEFINE "#define SRB2_LIGHT_DITHER"
+
+#define HEAT_SOFTWARE_DEFINE "#define POSTPROCESS_HEAT_KARTSOFT"
+#define HEAT_RR_DEFINE "#define POSTPROCESS_HEAT_RR"
 
 // Initialize shader variables and the backend's shader system. Load the base shaders.
 // Returns false if shaders cannot be used.
@@ -292,6 +295,11 @@ static char *HWR_PreprocessShader(char *original)
 	if (cv_gllightdither.value)
 		ADD_TO_LEN(LIGHT_DITHERING_DEFINE)
 
+	if (cv_glshaderheat.value == 1)
+		ADD_TO_LEN(HEAT_SOFTWARE_DEFINE)
+	else if (cv_glshaderheat.value == 2)
+		ADD_TO_LEN(HEAT_RR_DEFINE)
+
 #undef ADD_TO_LEN
 
 #define VERSION_PART "#version "
@@ -335,6 +343,11 @@ static char *HWR_PreprocessShader(char *original)
 
 	if (cv_gllightdither.value)
 		WRITE_DEFINE(LIGHT_DITHERING_DEFINE)
+
+	if (cv_glshaderheat.value == 1)
+		WRITE_DEFINE(HEAT_SOFTWARE_DEFINE)
+	else if (cv_glshaderheat.value == 2)
+		WRITE_DEFINE(HEAT_RR_DEFINE)
 
 #undef WRITE_DEFINE
 
