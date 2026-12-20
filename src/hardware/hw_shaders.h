@@ -391,7 +391,7 @@
 // sin(leveltime * X + (y) + Y) * Z
 // X = Speed, Y = Vertical phase, Z = Amplitude
 
-// this matches software at 720p wonderfully
+// this matches software at default res wonderfully
 #define GLSL_POSTPROCESS_FRAGMENT_WATER \
 	"#version 120\n" \
 	"uniform sampler2D tex;\n" \
@@ -425,13 +425,37 @@
 		"gl_FragColor = texture2D(tex, uv);\n" \
 	"}\0"
 
+// software renderers heatshifter
+// scaled to match default res
+#define GLSL_HEATSHIFTER_SHADER \
+	"#version 120\n" \
+	"uniform sampler2D tex;\n" \
+	"uniform vec2 scr_resolution;\n" \
+	"uniform vec2 scr_tex_size;\n" \
+	"uniform float leveltime;\n" \
+	GLSL_RANDOM \
+	"void main(void) {\n" \
+		"vec2 uv = gl_TexCoord[0].st;\n" \
+		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
+		"float y = (1.0 - uv.y);\n" \
+		"float ystep = floor(y * 800.0);\n" \
+		"float time = floor(leveltime * 35.0);\n" \
+		"float heatidx = mod(ystep + time, 800.0);\n" \
+		"float rand = Random(heatidx);\n" \
+		"if (rand < 0.125) {\n" \
+			 /* v_video says it shifts 2 pixels to the right, but its more like 4 pixels to the left... */\
+			"uv.x += 4.0 * (maxuv.x / 1280.0);\n" \
+		"}\n" \
+		"uv = clamp(uv, vec2(0.0), maxuv - vec2(0.0001));\n" \
+		"gl_FragColor = texture2D(tex, uv);\n" \
+	"}\0"
+
 // VHS effect as a shader
 // basically just what we did before as a shader lul
 // the bars are just the RR heat shader repurposed
 // thanks "thndl.com/triangle-waves" and "gamedev.stackexchange.com/q/191829"
 // for the maths since im super bad at stuff
 // 0.159155 = 1/pi*2
-
 #define GLSL_VHS_SHADER \
 	"#version 120\n" \
 	"uniform sampler2D tex;\n" \
