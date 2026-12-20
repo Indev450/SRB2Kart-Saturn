@@ -764,6 +764,8 @@ typedef enum
 	// postprocess stuff
 	gluniform_scr_tex_size,
 
+	gluniform_heatshift_scale,
+
 	// vhs
 	gluniform_vhs_rewind,
 	gluniform_vhs_time,
@@ -799,6 +801,8 @@ static float shader_light_y = 0.0f;
 static float shader_light_z = 0.0f;
 static INT32 shader_light_contrast = 0;
 static INT32 shader_light_backlight = 0;
+
+static float shader_heatshift_scale = 1.0f;
 
 static float shader_vhs_rewind = 1.0f;
 static float shader_vhs_time = 0.0f;
@@ -1083,6 +1087,9 @@ void GL_SetShaderInfo(hwdshaderinfo_t info, INT32 value)
 	{
 		case HWD_SHADERINFO_LEVELTIME:
 			shader_leveltime = (((float)(value-1)) + FIXED_TO_FLOAT(R_GetTimeFrac(RTF_LEVEL))) / TICRATE;
+			break;
+		case HWD_SHADERINFO_HEATSHIFT_SCALE:
+			shader_heatshift_scale = FixedToFloat((fixed_t)value);
 			break;
 		case HWD_SHADERINFO_LIGHT_X:
 			shader_light_x = FixedToFloat(value);
@@ -2343,6 +2350,8 @@ static void GL_Shader_SetUniforms(FSurfaceInfo *Surface, GLRGBAFloat *poly, GLRG
 		// grrrrr stupid 2.0 support.. used similar to yfix, xfix
 		UNIFORM_2(shader->uniforms[gluniform_scr_tex_size], (GLfloat)screen_texsizew, (GLfloat)screen_texsizeh, pglUniform2f);
 
+		UNIFORM_1(shader->uniforms[gluniform_heatshift_scale], shader_heatshift_scale, pglUniform1f);
+
 		UNIFORM_1(shader->uniforms[gluniform_vhs_rewind], shader_vhs_rewind, pglUniform1f);
 		UNIFORM_1(shader->uniforms[gluniform_vhs_time], shader_vhs_time, pglUniform1f);
 
@@ -2480,6 +2489,8 @@ static boolean GL_Shader_CompileProgram(gl_shader_t *shader, GLint i)
 
 	// postprocessor stuff (water/heat effect)
 	shader->uniforms[gluniform_scr_tex_size]          = GETUNI("scr_tex_size");
+
+	shader->uniforms[gluniform_heatshift_scale]       = GETUNI("heatshift_scale");
 
 	// vhs stuff
 	shader->uniforms[gluniform_vhs_rewind]            = GETUNI("vhs_rewind");
