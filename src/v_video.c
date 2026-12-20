@@ -3609,6 +3609,7 @@ void V_DoPostProcessor(INT32 view, INT32 param)
 	UINT8 *tmpscr = vid.screens[4];
 	UINT8 *srcscr = vid.screens[0];
 
+	// TODO: properly scale those so they do not look different per resolution!
 	if (!cv_reducevfx.value)
 	{
 		if (thiscam->postimg & POSTIMG_WATER)
@@ -3696,7 +3697,7 @@ void V_DoPostProcessor(INT32 view, INT32 param)
 				{
 					// Shift this row of pixels to the right by 2
 					tmpscr[(y*vid.width)+xoffset] = srcscr[(y*vid.width)+xoffset];
-					memcpy(&tmpscr[(y*vid.width)+xoffset], &srcscr[(y*vid.width)+xoffset+vid.dup], viewwidth-vid.dup);
+					memcpy(&tmpscr[(y*vid.width)+xoffset], &srcscr[(y*vid.width)+xoffset+vid.udup], viewwidth-vid.udup);
 				}
 				else
 					memcpy(&tmpscr[(y*vid.width)+xoffset], &srcscr[(y*vid.width)+xoffset], viewwidth);
