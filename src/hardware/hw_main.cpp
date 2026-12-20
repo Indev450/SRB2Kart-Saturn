@@ -228,6 +228,8 @@ consvar_t cv_gllightdither = {"gr_lightdithering", "Off", CV_CALL|CV_SAVE, CV_On
 
 static CV_PossibleValue_t glshaderheat_cons_t[] = {{0, "KartGL"}, {1, "Heatshifter"}, {2, "RingRacers"}, {0, NULL}};
 consvar_t cv_glshaderheat = {"gr_heateffect", "KartGL", CV_CALL|CV_SAVE, glshaderheat_cons_t, CV_gllightdithering_OnChange, 0, NULL, NULL, 0, 0, NULL}; // can just reuse lightdither onchange
+static CV_PossibleValue_t glshaderheatscale_cons_t[] = {{FRACUNIT/2, "MIN"}, {FRACUNIT*2, "MAX"}, {0, NULL}};
+static consvar_t cv_glshaderheatscale = {"gr_heatshiftscale", "1.0", CV_SAVE|CV_FLOAT, glshaderheatscale_cons_t, NULL, 0, NULL, NULL, 0, 0, NULL};
 //
 
 consvar_t cv_glfiltermode = {"gr_filtermode", "Nearest", CV_CALL|CV_SAVE, glfiltermode_cons_t, CV_filtermode_OnChange, 0, NULL, NULL, 0, 0, NULL};
@@ -6334,6 +6336,10 @@ void HWR_RenderPlayerView(void)
 	{
 		GL_SetShaderInfo(HWD_SHADERINFO_LEVELTIME, (INT32)leveltime); // The water surface shader needs the leveltime.
 
+		// only needs to be done for the heatshifter
+		if (cv_glshaderheat.value == 1)
+			GL_SetShaderInfo(HWD_SHADERINFO_HEATSHIFT_SCALE, (INT32)cv_glshaderheatscale.value);
+
 		if (cv_glmdls.value)
 		{
 			if (maplighting.directional)
@@ -6460,6 +6466,7 @@ void HWR_AddCommands(void)
 	CV_RegisterVar(&cv_glshaders);
 	CV_RegisterVar(&cv_gllightdither);
 	CV_RegisterVar(&cv_glshaderheat);
+	CV_RegisterVar(&cv_glshaderheatscale);
 
 	CV_RegisterVar(&cv_glfiltermode);
 	CV_RegisterVar(&cv_glanisotropicmode);

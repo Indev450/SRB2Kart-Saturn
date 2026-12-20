@@ -334,6 +334,7 @@ typedef enum hwdsetspecialstate hwdspecialstate_t;
 enum hwdshaderinfo
 {
 	HWD_SHADERINFO_LEVELTIME = 1,
+	HWD_SHADERINFO_HEATSHIFT_SCALE,
 	HWD_SHADERINFO_LIGHT_X,
 	HWD_SHADERINFO_LIGHT_Y,
 	HWD_SHADERINFO_LIGHT_Z,

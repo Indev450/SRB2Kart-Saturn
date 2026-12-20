@@ -409,19 +409,20 @@
 	"uniform vec2 scr_resolution;\n" \
 	"uniform vec2 scr_tex_size;\n" \
 	"uniform float leveltime;\n" \
+	"uniform float heatshift_scale;\n" \
 	GLSL_RANDOM \
 	"void main(void) {\n" \
 		"vec2 uv = gl_TexCoord[0].st;\n" \
 		"vec2 maxuv = scr_resolution / scr_tex_size;\n" \
 		"float y = (1.0 - uv.y);\n" \
 		"#ifdef POSTPROCESS_HEAT_KARTSOFT\n" /*software heatshifter*/ \
-			"float ystep = floor(y * 800.0);\n" \
+			"float ystep = floor(y * (800.0 * heatshift_scale));\n" \
 			"float time = floor(leveltime * 35.0);\n" \
-			"float heatidx = mod(ystep + time, 800.0);\n" \
+			"float heatidx = mod(ystep + time, (800.0 * heatshift_scale));\n" \
 			"float rand = Random(heatidx);\n" \
 			"if (rand < 0.125) {\n" \
 				/* v_video says it shifts 2 pixels to the right, but its more like 4 pixels to the left... */\
-				"uv.x += 4.0 * (maxuv.x / 1280.0);\n" \
+				"uv.x += 4.0 * (maxuv.x / (1280.0 * heatshift_scale));\n" \
 			"}\n" \
 		"#elif defined(POSTPROCESS_HEAT_RR)\n" /*ringracers heat effect*/ \
 			"float time = (leveltime * 35.0);\n" \
