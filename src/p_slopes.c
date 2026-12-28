@@ -23,6 +23,7 @@
 #include "r_main.h"
 #include "p_maputl.h"
 #include "w_wad.h"
+#include "r_fps.h"
 
 
 pslope_t *slopelist = NULL;
@@ -823,6 +824,15 @@ void P_ResetDynamicSlopes(void)
 			default:
 				break;
 		}
+	}
+
+	// dynslope interpolation
+	pslope_t *slope;
+	for (slope = slopelist; slope; slope = slope->next)
+	{
+		if (slope->flags & SL_NODYNAMIC)
+			continue;
+		R_CreateInterpolator_DynSlope(NULL, slope);
 	}
 }
 
