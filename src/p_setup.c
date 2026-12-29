@@ -3110,7 +3110,7 @@ boolean P_SetupLevel(boolean fromnetsave, boolean reloadinggamestate)
 
 	P_LoadMapFromFile();
 
-	P_ResetDynamicSlopes();
+	P_SpawnSlopes();
 
 	// Pre-calculate this lookup, because it was wasting
 	// a shit ton of time loading mobj thinkers.

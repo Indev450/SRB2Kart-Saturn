@@ -26,6 +26,10 @@
 #include "r_fps.h"
 
 
+#define TMSL_NOPHYSICS    ML_NOSONIC
+#define TMSL_NODYNAMIC    ML_NOTAILS
+#define TMSL_ANCHORVERTEX ML_NOKNUX
+
 pslope_t *slopelist = NULL;
 static UINT16 slopecount = 0;
 
@@ -329,7 +333,7 @@ static fixed_t P_GetExtent(sector_t *sector, line_t *line)
 // Creates one or more slopes based on the given line type and front/back
 // sectors.
 //
-void P_SpawnSlope_Line(int linenum)
+static void P_SpawnSlope_Line(int linenum)
 {
 	// With dynamic slopes, it's fine to just leave this function as normal,
 	// because checking to see if a slope had changed will waste more memory than
@@ -359,11 +363,11 @@ void P_SpawnSlope_Line(int linenum)
 		return;
 	}
 
-	if (line->flags & ML_NOSONIC)
+	if (line->flags & TMSL_NOPHYSICS)
 		flags |= SL_NOPHYSICS;
-	if (!(line->flags & ML_NOTAILS))
+	if (!(line->flags & TMSL_NODYNAMIC))
 		flags |= SL_NODYNAMIC;
-	if (line->flags & ML_NOKNUX)
+	if (line->flags & TMSL_ANCHORVERTEX)
 		flags |= SL_ANCHORVERTEX;
 
 	fixed_t len = R_PointToDist2(0, 0, line->dx, line->dy);
@@ -458,6 +462,10 @@ void P_SpawnSlope_Line(int linenum)
 			fslope->real_xydirection = fslope->xydirection;
 
 			P_CalculateSlopeNormal(fslope);
+
+			// interpolation
+			if (!(flags & SL_NODYNAMIC))
+				R_CreateInterpolator_DynSlope(NULL, fslope);
 		}
 
 		if (frontceil)
@@ -505,6 +513,10 @@ void P_SpawnSlope_Line(int linenum)
 			cslope->real_xydirection = cslope->xydirection;
 
 			P_CalculateSlopeNormal(cslope);
+
+			// interpolation
+			if (!(flags & SL_NODYNAMIC))
+				R_CreateInterpolator_DynSlope(NULL, cslope);
 		}
 	}
 
@@ -575,6 +587,10 @@ void P_SpawnSlope_Line(int linenum)
 			fslope->real_xydirection = fslope->xydirection;
 
 			P_CalculateSlopeNormal(fslope);
+
+			// interpolation
+			if (!(flags & SL_NODYNAMIC))
+				R_CreateInterpolator_DynSlope(NULL, fslope);
 		}
 
 		if (backceil)
@@ -622,6 +638,10 @@ void P_SpawnSlope_Line(int linenum)
 			cslope->real_xydirection = cslope->xydirection;
 
 			P_CalculateSlopeNormal(cslope);
+
+			// interpolation
+			if (!(flags & SL_NODYNAMIC))
+				R_CreateInterpolator_DynSlope(NULL, cslope);
 		}
 	}
 
@@ -676,6 +696,11 @@ static pslope_t *P_NewVertexSlope(INT16 tag1, INT16 tag2, INT16 tag3, UINT8 flag
 	}
 
 	P_ReconfigureVertexSlope(ret);
+
+	// interpolation
+	if (!(flags & SL_NODYNAMIC))
+		R_CreateInterpolator_DynSlope(NULL, ret);
+
 	ret->refpos = 5;
 
 	// Add to the slope list
@@ -686,6 +711,47 @@ static pslope_t *P_NewVertexSlope(INT16 tag1, INT16 tag2, INT16 tag3, UINT8 flag
 	ret->id = slopecount;
 
 	return ret;
+}
+
+static void P_SpawnSlope_Vertex(int linenum)
+{
+	pslope_t **slopetoset;
+	const line_t *line = &lines[linenum];
+	size_t which = line->special;
+
+	UINT8 flags = SL_VERTEXSLOPE;
+	if (line->flags & TMSL_NOPHYSICS)
+		flags |= SL_NOPHYSICS;
+	if (!(line->flags & TMSL_NODYNAMIC))
+		flags |= SL_NODYNAMIC;
+
+	switch (which)
+	{
+		case 704:
+			slopetoset = &line->frontsector->f_slope;
+			which = 0;
+			break;
+		case 705:
+			slopetoset = &line->frontsector->c_slope;
+			which = 0;
+			break;
+		case 714:
+			slopetoset = &line->backsector->f_slope;
+			which = 1;
+			break;
+		default: // 715
+			slopetoset = &line->backsector->c_slope;
+			which = 1;
+			break;
+	}
+
+	if (line->flags & TMSL_ANCHORVERTEX)
+		*slopetoset = P_NewVertexSlope(line->tag, sides[line->sidenum[which]].textureoffset >> FRACBITS,
+												  sides[line->sidenum[which]].rowoffset >> FRACBITS, flags);
+	else
+		*slopetoset = P_NewVertexSlope(line->tag, line->tag, line->tag, flags);
+
+	sides[line->sidenum[which]].sector->hasslope = true;
 }
 
 //
@@ -726,13 +792,19 @@ pslope_t *P_SlopeById(UINT16 id)
 	return ret;
 }
 
-// Reset the dynamic slopes pointer, and read all of the fancy schmancy slopes
-void P_ResetDynamicSlopes(void)
+/// Initializes slopes.
+static void P_InitSlopes(void)
+{
+	slopelist = NULL;
+	slopecount = 0;
+}
+
+/// Initializes and reads all of the fancy schmancy slopes
+void P_SpawnSlopes(void)
 {
 	size_t i;
 
-	slopelist = NULL;
-	slopecount = 0;
+	P_InitSlopes();
 
 	// We'll handle copy slopes later, after all the tag lists have been made.
 	// Yes, this means copied slopes won't affect things' spawning heights. Too bad for you.
@@ -781,58 +853,12 @@ void P_ResetDynamicSlopes(void)
 			case 705:
 			case 714:
 			case 715:
-				{
-					pslope_t **slopetoset;
-					size_t which = lines[i].special;
-
-					UINT8 flags = SL_VERTEXSLOPE;
-					if (lines[i].flags & ML_NOSONIC)
-						flags |= SL_NOPHYSICS;
-					if (!(lines[i].flags & ML_NOTAILS))
-						flags |= SL_NODYNAMIC;
-
-					switch (which)
-					{
-						case 704:
-							slopetoset = &lines[i].frontsector->f_slope;
-							which = 0;
-							break;
-						case 705:
-							slopetoset = &lines[i].frontsector->c_slope;
-							which = 0;
-							break;
-						case 714:
-							slopetoset = &lines[i].backsector->f_slope;
-							which = 1;
-							break;
-						default: // 715
-							slopetoset = &lines[i].backsector->c_slope;
-							which = 1;
-							break;
-					}
-
-					if (lines[i].flags & ML_NOKNUX)
-						*slopetoset = P_NewVertexSlope(lines[i].tag, sides[lines[i].sidenum[which]].textureoffset >> FRACBITS,
-																	 sides[lines[i].sidenum[which]].rowoffset >> FRACBITS, flags);
-					else
-						*slopetoset = P_NewVertexSlope(lines[i].tag, lines[i].tag, lines[i].tag, flags);
-
-					sides[lines[i].sidenum[which]].sector->hasslope = true;
-				}
+				P_SpawnSlope_Vertex(i);
 				break;
 
 			default:
 				break;
 		}
-	}
-
-	// dynslope interpolation
-	pslope_t *slope;
-	for (slope = slopelist; slope; slope = slope->next)
-	{
-		if (slope->flags & SL_NODYNAMIC)
-			continue;
-		R_CreateInterpolator_DynSlope(NULL, slope);
 	}
 }
 
