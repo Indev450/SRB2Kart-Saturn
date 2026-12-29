@@ -15,14 +15,10 @@
 
 #include "doomtype.h"
 
-void P_CalculateSlopeNormal(pslope_t *slope);
-void P_ResetDynamicSlopes(void);
-void P_RunDynamicSlopes(void);
+void P_SpawnSlopes(void);
 
-// P_SpawnSlope_Line
-// Creates one or more slopes based on the given line type and front/back
-// sectors.
-void P_SpawnSlope_Line(int linenum);
+void P_CalculateSlopeNormal(pslope_t *slope);
+void P_RunDynamicSlopes(void);
 
 //
 // P_CopySectorSlope
